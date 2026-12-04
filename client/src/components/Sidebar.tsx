@@ -1,14 +1,10 @@
 
-import { useState } from 'react'
-
 type SidebarProps = {
   page: string
   setPage: (page: string) => void
 }
 
 function Sidebar({ page, setPage }: SidebarProps) {
-  const [menuOpen, setMenuOpen] = useState(false)
-
   const menuItems = [
     'Dashboard',
     'Customers',
@@ -21,46 +17,47 @@ function Sidebar({ page, setPage }: SidebarProps) {
 
   const handleNavigation = (item: string) => {
     setPage(item.toLowerCase())
-    setMenuOpen(false)
   }
 
   return (
-    <>
-      {/* Mobile menu button */}
-      <button
-        onClick={() => setMenuOpen(!menuOpen)}
-        className="md:hidden m-3 rounded-lg bg-purple-600 px-4 py-2 text-white"
-      >
-        {menuOpen ? 'Close Menu' : 'Open Menu'}
-      </button>
+    <aside className="w-64 shrink-0 min-h-screen bg-white border-r border-gray-200 p-5">
 
-      {/* Sidebar */}
-      <aside
-        className={`${
-          menuOpen ? 'block' : 'hidden'
-        } md:block w-64 min-h-screen bg-white border-r border-gray-200 p-5`}
-      >
-        <h2 className="text-lg font-bold text-gray-800 mb-6">
+      <div className="mb-8">
+        <p className="text-xs font-bold tracking-widest text-purple-600 mb-2">
+          LEDGERGUARD
+        </p>
+
+        <h2 className="text-xl font-bold text-gray-800">
           Main Menu
         </h2>
 
-        <nav className="space-y-3">
-          {menuItems.map((item) => (
-            <button
-              key={item}
-              onClick={() => handleNavigation(item)}
-              className={`block w-full text-left rounded-lg p-3 font-semibold ${
-                page === item.toLowerCase()
-                  ? 'bg-purple-100 text-purple-700'
-                  : 'text-gray-600 hover:bg-gray-100'
-              }`}
-            >
-              {item}
-            </button>
-          ))}
-        </nav>
-      </aside>
-    </>
+        <p className="text-sm text-gray-400 mt-1">
+          Manage your workspace
+        </p>
+      </div>
+
+      <nav className="space-y-2">
+        {menuItems.map((item) => (
+          <button
+            key={item}
+            onClick={() => handleNavigation(item)}
+            aria-current={page === item.toLowerCase() ? 'page' : undefined}
+            className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm font-semibold transition-colors duration-200 ${
+              page === item.toLowerCase()
+                ? 'bg-purple-100 text-purple-700 shadow-sm'
+                : 'text-gray-600 hover:bg-gray-100 hover:text-purple-700'
+            }`}
+          >
+            {item}
+
+            {page === item.toLowerCase() && (
+              <span className="h-2 w-2 rounded-full bg-purple-600"></span>
+            )}
+          </button>
+        ))}
+      </nav>
+
+    </aside>
   )
 }
 
