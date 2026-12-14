@@ -1,3 +1,4 @@
+
 import crypto from 'node:crypto';
 import { Customer } from '../models/Customer.js';
 import { Invoice } from '../models/Invoice.js';
@@ -5,23 +6,24 @@ import { LedgerEntry } from '../models/LedgerEntry.js';
 import { calculateInvoiceTotals } from '../utils/money.js';
 
 /**
- * Generates the next sequential invoice number for a tenant
- * Format: INV-{YEAR}-{SEQUENCE} (e.g. INV-2026-0001)
+ * Generates the next sequential invoice number for a tenant.
+ * Format: INV-{YEAR}-{SEQUENCE}
  */
 export async function generateInvoiceNumber(tenantId) {
   const currentYear = new Date().getFullYear();
   const prefix = `INV-${currentYear}-`;
 
-  // Find the highest existing invoice number for this tenant this year
   const latestInvoice = await Invoice.findOne({
     tenantId,
     invoiceNumber: new RegExp(`^${prefix}`)
   }).sort({ createdAt: -1 });
 
   let sequence = 1;
-  if (latestInvoice && latestInvoice.invoiceNumber) {
+
+  if (latestInvoice?.invoiceNumber) {
     const parts = latestInvoice.invoiceNumber.split('-');
     const lastSeq = parseInt(parts[parts.length - 1], 10);
+
     if (!isNaN(lastSeq)) {
       sequence = lastSeq + 1;
     }
@@ -31,7 +33,7 @@ export async function generateInvoiceNumber(tenantId) {
 }
 
 /**
- * Creates a new invoice with minor unit calculations and writes initial ledger entry
+ * Creates an invoice and writes its initial ledger entry.
  */
 export async function createInvoice({
   tenantId,
@@ -45,10 +47,19 @@ export async function createInvoice({
   notes,
   createdBy
 }) {
-  if (!tenantId) throw new Error('Tenant ID is required for invoice creation');
-  if (!customerId) throw new Error('Customer ID is required');
-  if (!dueDate) throw new Error('Invoice due date is required');
-    // Verify that the customer belongs to the requesting tenant
+  if (!tenantId) {
+    throw new Error('Tenant ID is required for invoice creation');
+  }
+
+  if (!customerId) {
+    throw new Error('Customer ID is required');
+  }
+
+  if (!dueDate) {
+    throw new Error('Invoice due date is required');
+  }
+
+  // Verify that the customer belongs to the requesting tenant.
   const customer = await Customer.findOne({
     _id: customerId,
     tenantId
@@ -62,14 +73,14 @@ export async function createInvoice({
     throw error;
   }
 
-  // Compute minor-unit totals safely
+  // Compute minor-unit totals safely.
   const { itemsWithTotals, subtotal, tax, total } =
     calculateInvoiceTotals(items, taxRatePercent);
 
-  // Generate unique sequential invoice number
+  // Generate invoice number.
   const invoiceNumber = await generateInvoiceNumber(tenantId);
 
-  // Create invoice document
+  // Create invoice document.
   const invoice = new Invoice({
     tenantId,
     invoiceNumber,
@@ -87,10 +98,13 @@ export async function createInvoice({
     notes,
     createdBy
   });
+
   const savedInvoice = await invoice.save();
 
-  // Create initial ledger audit record
-  const transactionId = `TXN-INV-${Date.now()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+  // Create initial ledger audit record.
+  const transactionId =
+    `TXN-INV-${Date.now()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+
   await LedgerEntry.create({
     tenantId,
     transactionId,
@@ -111,18 +125,26 @@ export async function createInvoice({
 }
 
 /**
- * Retrieves invoices scoped strictly to the requesting tenant
+ * Retrieves invoices scoped strictly to the requesting tenant.
  */
-export async function getInvoices(tenantId, { status, customerId, page = 1, limit = 20 } = {}) {
+export async function getInvoices(
+  tenantId,
+  { status, customerId, page = 1, limit = 20 } = {}
+) {
   const query = { tenantId };
 
   if (status) query.status = status;
   if (customerId) query.customerId = customerId;
 
-  const skip = (Math.max(1, page) - 1) * limit;
+  const safePage = Math.max(1, Number(page) || 1);
+  const safeLimit = Math.max(1, Number(limit) || 20);
+  const skip = (safePage - 1) * safeLimit;
 
   const [invoices, totalCount] = await Promise.all([
-    Invoice.find(query).sort({ createdAt: -1 }).skip(skip).limit(Number(limit)),
+    Invoice.find(query)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(safeLimit),
     Invoice.countDocuments(query)
   ]);
 
@@ -130,49 +152,67 @@ export async function getInvoices(tenantId, { status, customerId, page = 1, limi
     invoices,
     pagination: {
       total: totalCount,
-      page: Number(page),
-      limit: Number(limit),
-      totalPages: Math.ceil(totalCount / limit)
+      page: safePage,
+      limit: safeLimit,
+      totalPages: Math.ceil(totalCount / safeLimit)
     }
   };
 }
 
 /**
- * Gets a single invoice scoped strictly to the requesting tenant
+ * Gets a single invoice scoped strictly to the requesting tenant.
  */
 export async function getInvoiceById(tenantId, invoiceId) {
-  const invoice = await Invoice.findOne({ _id: invoiceId, tenantId });
+  const invoice = await Invoice.findOne({
+    _id: invoiceId,
+    tenantId
+  });
+
   if (!invoice) {
     const error = new Error('Invoice not found or access denied');
     error.statusCode = 404;
     throw error;
   }
+
   return invoice;
 }
 
 /**
- * Updates invoice status with validation guard
+ * Updates invoice status with validation guard.
  */
-export async function updateInvoiceStatus(tenantId, invoiceId, newStatus, reason = '') {
+export async function updateInvoiceStatus(
+  tenantId,
+  invoiceId,
+  newStatus,
+  reason = ''
+) {
   const allowedTransitions = {
     draft: ['pending', 'cancelled'],
     pending: ['paid', 'overdue', 'cancelled'],
     overdue: ['paid', 'cancelled'],
-    paid: ['cancelled'], // Only permitted under strict reversal
+    paid: ['cancelled'],
     cancelled: []
   };
 
   const invoice = await getInvoiceById(tenantId, invoiceId);
 
   const validNextStates = allowedTransitions[invoice.status] || [];
+
   if (!validNextStates.includes(newStatus)) {
-    const error = new Error(`Invalid status transition from "${invoice.status}" to "${newStatus}"`);
+    const error = new Error(
+      `Invalid status transition from "${invoice.status}" to "${newStatus}"`
+    );
     error.statusCode = 400;
     throw error;
   }
 
   invoice.status = newStatus;
-  if (reason) invoice.notes = `${invoice.notes ? invoice.notes + ' | ' : ''}Status update: ${reason}`;
+
+  if (reason) {
+    invoice.notes =
+      `${invoice.notes ? invoice.notes + ' | ' : ''}Status update: ${reason}`;
+  }
+
   await invoice.save();
 
   return invoice;
