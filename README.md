@@ -33,6 +33,10 @@ Team
 
 Group project — 4 members.
 
-Status
+## Live Deployment
 
-Initial setup and planning.
+- Production URL: https://ledgerguard-1.onrender.com
+
+## Status
+
+Completed and deployed on Render.
