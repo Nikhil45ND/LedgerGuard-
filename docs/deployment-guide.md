@@ -1,7 +1,8 @@
 # Production Deployment & Environment Configuration Guide
 
 ## 1. Hosting Architecture
-LedgerGuard is architected to run seamlessly across standard modern cloud infrastructure providers:
+LedgerGuard is deployed and running across modern cloud infrastructure:
+* **Live Production URL**: https://ledgerguard-1.onrender.com
 * **Application API**: Node.js microservice hosted on **Render, Railway, or AWS Elastic Beanstalk**.
 * **Database Layer**: Managed **MongoDB Atlas (M10+)** cluster with automated replica set failover.
 * **Cache & Coordination**: Managed **Redis Cloud / Upstash / AWS ElastiCache** for distributed locks.

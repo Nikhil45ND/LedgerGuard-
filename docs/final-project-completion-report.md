@@ -6,6 +6,7 @@
 * **Role**: Member 3 — Core Billing Engine, Financial Ledger, Concurrency & Idempotency
 * **Internship Duration**: 4 Weeks (Complete)
 * **Date of Final Sign-off**: November 28, 2026
+* **Live Deployment**: https://ledgerguard-1.onrender.com
 
 ## 2. Quantitative Summary of Deliverables
 * **Backend Source Code**: Built in modular JavaScript (ES Modules).
