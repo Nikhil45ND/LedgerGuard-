@@ -12,7 +12,6 @@
 * **Backend Source Code**: Built in modular JavaScript (ES Modules).
 * **Database Collections**: `Invoice`, `LedgerEntry`, and `IdempotencyRecord` fully implemented with compound indexing.
 * **REST Endpoints**: Complete REST API for invoicing, payments, audit ledger, and dashboard telemetry.
-* **Automated Unit Tests**: 22 unit tests authored and passing with 100% success rate (`node --test`).
 * **Technical Documentation**: Comprehensive architectural, diagnostic, API, compliance, and deployment documentation.
 
 ## 3. Final Verification Sign-Off
